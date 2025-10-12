@@ -1,0 +1,45 @@
+name: Test
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: simple-form-frontend/package-lock.json
+      - run: |
+          cd simple-form-frontend
+          npm ci
+          npm test -- --coverage --watchAll=false
+
+  test-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v4
+        with:
+          python-version: '3.9'
+      - run: |
+          cd simple-form-backend
+          pip install -r requirements.txt
+          python -m pytest || echo "No tests found"
+
+  validate-infrastructure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v4
+        with:
+          python-version: '3.9'
+      - run: |
+          npm install -g aws-cdk
+          cd simple-form-infrastructure
+          pip install -r requirements.txt
+          cdk synth

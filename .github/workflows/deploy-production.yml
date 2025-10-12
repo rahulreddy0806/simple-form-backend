@@ -1,0 +1,62 @@
+name: Deploy to Production
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::634250760707:role/GitHubActionsRole
+          aws-region: us-west-2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: simple-form-frontend/package-lock.json
+
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.9'
+
+      - name: Install CDK
+        run: npm install -g aws-cdk
+
+      - name: Install infrastructure dependencies
+        run: |
+          cd simple-form-infrastructure
+          pip install -r requirements.txt
+
+      - name: Deploy infrastructure
+        run: |
+          cd simple-form-infrastructure
+          cdk deploy SimpleFormProd --require-approval never --outputs-file outputs.json
+
+      - name: Get API URL
+        id: api-url
+        run: |
+          cd simple-form-infrastructure
+          API_URL=$(cat outputs.json | jq -r '.SimpleFormProd.ApiUrl // empty')
+          echo "api_url=$API_URL" >> $GITHUB_OUTPUT
+
+      - name: Build and deploy frontend
+        run: |
+          cd simple-form-frontend
+          npm ci
+          REACT_APP_API_URL=${{ steps.api-url.outputs.api_url }} npm run build
+          aws s3 sync build/ s3://$(aws cloudformation describe-stacks --stack-name SimpleFormProd --query 'Stacks[0].Outputs[?OutputKey==`BucketName`].OutputValue' --output text) --delete
+          aws cloudfront create-invalidation --distribution-id $(aws cloudformation describe-stacks --stack-name SimpleFormProd --query 'Stacks[0].Outputs[?OutputKey==`DistributionId`].OutputValue' --output text) --paths "/*"

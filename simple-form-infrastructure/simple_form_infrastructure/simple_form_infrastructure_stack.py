@@ -44,7 +44,6 @@ class SimpleFormInfrastructureStack(Stack):
         # S3 bucket for frontend (block public access; serve through CloudFront)
         website_bucket = s3.Bucket(
             self, f"SimpleForm-{env_name}-frontend-bucket",
-            website_index_document="index.html",
             block_public_access=s3.BlockPublicAccess.BLOCK_ALL,
             removal_policy=RemovalPolicy.DESTROY,
             auto_delete_objects=True,  # for dev only; be careful in prod
@@ -54,10 +53,17 @@ class SimpleFormInfrastructureStack(Stack):
         distribution = cloudfront.Distribution(
             self, f"SimpleForm-{env_name}-distribution",
             default_behavior=cloudfront.BehaviorOptions(
-                origin=origins.S3Origin(website_bucket),
+                origin=origins.S3BucketOrigin(website_bucket),
                 viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS
             ),
-            default_root_object="index.html"
+            default_root_object="index.html",
+            error_responses=[
+                cloudfront.ErrorResponse(
+                    http_status=404,
+                    response_http_status=200,
+                    response_page_path="/index.html"
+                )
+            ]
         )
 
         # CloudFormation outputs

@@ -57,18 +57,7 @@ class SimpleFormInfrastructureStack(Stack):
             auto_delete_objects=True,
         )
 
-        # CloudFront distribution with S3 website origin
-        distribution = cloudfront.Distribution(
-            self, f"SimpleForm-{env_name}-distribution",
-            default_behavior=cloudfront.BehaviorOptions(
-                origin=origins.HttpOrigin(f"{website_bucket.bucket_name}.s3-website-us-west-2.amazonaws.com"),
-                viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS
-            ),
-            default_root_object="index.html"
-        )
-
         # CloudFormation outputs
         CfnOutput(self, "ApiUrl", value=api.url)
         CfnOutput(self, "BucketName", value=website_bucket.bucket_name)
-        CfnOutput(self, "DistributionId", value=distribution.distribution_id)
-        CfnOutput(self, "CloudFrontDomain", value=distribution.domain_name)
+        CfnOutput(self, "WebsiteUrl", value=website_bucket.bucket_website_url)

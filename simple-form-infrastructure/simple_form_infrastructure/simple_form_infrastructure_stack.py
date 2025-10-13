@@ -41,29 +41,30 @@ class SimpleFormInfrastructureStack(Stack):
         integration = apigateway.LambdaIntegration(backend_lambda, proxy=True)
         api.root.add_method("POST", integration)
 
-        # S3 bucket for frontend (block public access; serve through CloudFront)
+        # S3 bucket for frontend (public website hosting)
         website_bucket = s3.Bucket(
             self, f"SimpleForm-{env_name}-frontend-bucket",
-            block_public_access=s3.BlockPublicAccess.BLOCK_ALL,
+            website_index_document="index.html",
+            website_error_document="index.html",
+            public_read_access=True,
+            block_public_access=s3.BlockPublicAccess(
+                block_public_acls=False,
+                block_public_policy=False,
+                ignore_public_acls=False,
+                restrict_public_buckets=False
+            ),
             removal_policy=RemovalPolicy.DESTROY,
-            auto_delete_objects=True,  # for dev only; be careful in prod
+            auto_delete_objects=True,
         )
 
-        # CloudFront distribution with S3 origin
+        # CloudFront distribution with S3 website origin
         distribution = cloudfront.Distribution(
             self, f"SimpleForm-{env_name}-distribution",
             default_behavior=cloudfront.BehaviorOptions(
-                origin=origins.S3BucketOrigin(website_bucket),
+                origin=origins.HttpOrigin(website_bucket.bucket_website_domain_name),
                 viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS
             ),
-            default_root_object="index.html",
-            error_responses=[
-                cloudfront.ErrorResponse(
-                    http_status=404,
-                    response_http_status=200,
-                    response_page_path="/index.html"
-                )
-            ]
+            default_root_object="index.html"
         )
 
         # CloudFormation outputs

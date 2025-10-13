@@ -3,7 +3,7 @@
 # Setup OIDC for GitHub Actions
 # Run this once in your AWS account
 
-GITHUB_REPO="YOUR_GITHUB_USERNAME/YOUR_REPO_NAME"  # Update this
+GITHUB_REPO="rahulreddy0806/simple-form-backend"
 AWS_ACCOUNT_ID="634250760707"
 
 echo "Setting up OIDC provider and IAM role for GitHub Actions..."

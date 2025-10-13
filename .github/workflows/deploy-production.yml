@@ -54,7 +54,7 @@ jobs:
       - name: Build and deploy frontend
         run: |
           cd simple-form-frontend
-          npm ci
+          npm install
           REACT_APP_API_URL=${{ steps.api-url.outputs.api_url }} npm run build
           aws s3 sync build/ s3://$(aws cloudformation describe-stacks --stack-name SimpleFormProd --query 'Stacks[0].Outputs[?OutputKey==`BucketName`].OutputValue' --output text) --delete
           aws cloudfront create-invalidation --distribution-id $(aws cloudformation describe-stacks --stack-name SimpleFormProd --query 'Stacks[0].Outputs[?OutputKey==`DistributionId`].OutputValue' --output text) --paths "/*"

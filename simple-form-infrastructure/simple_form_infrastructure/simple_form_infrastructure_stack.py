@@ -61,7 +61,7 @@ class SimpleFormInfrastructureStack(Stack):
         distribution = cloudfront.Distribution(
             self, f"SimpleForm-{env_name}-distribution",
             default_behavior=cloudfront.BehaviorOptions(
-                origin=origins.HttpOrigin(website_bucket.bucket_website_domain_name),
+                origin=origins.HttpOrigin(f"{website_bucket.bucket_name}.s3-website-us-west-2.amazonaws.com"),
                 viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS
             ),
             default_root_object="index.html"
